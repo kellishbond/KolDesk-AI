@@ -1,3 +1,4 @@
+
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
@@ -22,6 +23,13 @@ export interface Ticket {
   created_at: string;
 }
 
+export interface CreateTicketRequest {
+  customer_name: string;
+  customer_email: string;
+  subject: string;
+  description: string;
+}
+
 async function request<T>(
   endpoint: string,
   options?: RequestInit
@@ -37,6 +45,19 @@ async function request<T>(
   }
 
   return response.json();
+}
+
+// Create a new support ticket and trigger AI analysis.
+export function createTicket(
+  ticket: CreateTicketRequest
+): Promise<Ticket> {
+  return request<Ticket>("/tickets/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(ticket),
+  });
 }
 
 export function getTickets(): Promise<Ticket[]> {

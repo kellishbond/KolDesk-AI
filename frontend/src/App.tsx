@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+
 import {
   Activity,
   AlertCircle,
@@ -32,6 +33,7 @@ import {
 } from "./services/api";
 
 import type { Ticket } from "./services/api";
+import CreateTicketModal from "./CreateTicketModal";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
@@ -78,7 +80,7 @@ function App() {
   const [activePage, setActivePage] = useState("Overview");
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const [showCreateTicket, setShowCreateTicket] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [reviewQueue, setReviewQueue] = useState<Ticket[]>([]);
 
@@ -245,6 +247,40 @@ function App() {
       setReviewSubmitting(false);
     }
   }
+  async function handleTicketCreated(createdTicket: Ticket) {
+  // Show the new ticket immediately.
+  setTickets((current) => [
+    createdTicket,
+    ...current.filter((ticket) => ticket.id !== createdTicket.id),
+  ]);
+
+  if (
+    createdTicket.requires_human_review &&
+    createdTicket.review_status === "pending"
+  ) {
+    setReviewQueue((current) => [
+      createdTicket,
+      ...current.filter((ticket) => ticket.id !== createdTicket.id),
+    ]);
+  }
+
+  setShowCreateTicket(false);
+  setActivePage("All tickets");
+  setSearch("");
+
+  // Fetch the latest records from the backend.
+  try {
+    const [ticketData, reviewData] = await Promise.all([
+      getTickets(),
+      getReviewQueue(),
+    ]);
+
+    setTickets(ticketData);
+    setReviewQueue(reviewData);
+  } catch (err) {
+    console.error("Unable to refresh dashboard:", err);
+  }
+}
   return (
     <div className="min-h-screen bg-surface text-dark">
       <div className="flex min-h-screen">
@@ -410,13 +446,22 @@ function App() {
                     </p>
                   </div>
 
+                  <div className="flex flex-wrap gap-3">
                   <button
-                    onClick={() => changePage("All tickets")}
+                    onClick={() => setShowCreateTicket(true)}
                     className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
                   >
                     <Plus size={18} />
+                    Create ticket
+                  </button>
+
+                  <button
+                    onClick={() => changePage("All tickets")}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                  >
                     View tickets
                   </button>
+                </div>
                 </section>
 
                 {error && (
@@ -1066,6 +1111,12 @@ function App() {
               )}
             </div>
           </div>
+        )}
+        {showCreateTicket && (
+          <CreateTicketModal
+            onClose={() => setShowCreateTicket(false)}
+            onCreated={handleTicketCreated}
+          />
         )}
       </div>
     </div>
