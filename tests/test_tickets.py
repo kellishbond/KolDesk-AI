@@ -1,8 +1,11 @@
+import pytest
+
 from urllib import response
 
 from app.main import app
 from app.routers.tickets import get_ai_analyzer
-
+from pydantic import ValidationError
+from app.schemas import TicketAnalysis
 
 def test_create_ticket(client):
     response = client.post(
@@ -355,3 +358,23 @@ def test_retry_fails_again(client):
 
     assert ticket_response.status_code == 200
     assert ticket_response.json()["ai_analysis_status"] == "failed"
+
+def test_ticket_analysis_rejects_invalid_priority():
+    with pytest.raises(ValidationError):
+        TicketAnalysis.model_validate({
+            "category": "billing",
+            "priority": "super_urgent",
+            "sentiment": "negative",
+            "summary": "Test summary",
+            "suggested_response": "Test response"
+        })
+
+
+def test_ticket_analysis_rejects_missing_field():
+    with pytest.raises(ValidationError):
+        TicketAnalysis.model_validate({
+            "category": "billing",
+            "priority": "high",
+            "sentiment": "negative",
+            "summary": "Test summary"
+        })
