@@ -1,0 +1,46 @@
+
+from fastapi import FastAPI
+from sqlalchemy import inspect
+
+from app.database import Base, engine
+from app import models
+from app.routers import tickets
+
+
+Base.metadata.create_all(bind=engine)
+
+
+app = FastAPI(
+    title="KolDesk AI",
+    description="Intelligent Customer Support Automation System",
+    version="0.3.0"
+)
+
+
+app.include_router(tickets.router)
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "Welcome to KolDesk AI",
+        "status": "running"
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "KolDesk AI"
+    }
+
+
+@app.get("/health/database")
+def database_health_check():
+    inspector = inspect(engine)
+
+    return {
+        "database": "connected",
+        "support_tickets_table": inspector.has_table("support_tickets")
+    }
