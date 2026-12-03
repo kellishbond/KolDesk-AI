@@ -1,3 +1,4 @@
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,13 +19,26 @@ app = FastAPI(
 )
 
 
-# Allow the React frontend to communicate with the backend.
+# Local frontend origins.
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+# Add the deployed frontend URL from the environment.
+frontend_url = os.getenv("FRONTEND_URL", "").strip()
+
+if frontend_url:
+    for origin in frontend_url.split(","):
+        origin = origin.strip().rstrip("/")
+
+        if origin and origin not in allowed_origins:
+            allowed_origins.append(origin)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
